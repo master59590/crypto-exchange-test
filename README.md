@@ -12,7 +12,7 @@
 | Runtime | Node.js |
 | Framework | Express.js |
 | ORM | Prisma |
-| Database | SQLite (dev) / PostgreSQL (prod) |
+| Database | SQLite (พร้อมใช้อัตโนมัติ ไม่ต้องตั้งค่า) |
 | Auth | JWT + bcryptjs |
 | Dev server | Nodemon |
 
@@ -29,270 +29,93 @@
 | User → Wallet | One-to-Many | 1 user มีหลาย wallet (BTC, ETH, THB, ...) |
 | User → Order | One-to-Many | 1 user สร้างได้หลาย order |
 | Order → Trade | Many-to-Many (via Trade) | 1 buy order match กับ sell order กลายเป็น trade |
-| User → Transaction | One-to-Many | ทุก action บันทึกเป็น transaction |
-| User → Transfer | One-to-Many (sender/receiver) | โอนระหว่าง users ในระบบ |
+| User → Transaction | One-to-Many | ทุก action บันทึกเป็น transaction เพื่อตรวจสอบย้อนหลัง |
+| User → Transfer | One-to-Many | โอนระหว่าง users ในระบบ |
 | User → ExternalWithdrawal | One-to-Many | โอนออกนอกระบบ |
-
----
-
-## 🗂 Project Structure
-
-```
-crypto-exchange-backend/
-├── app.js                        # Express app entry point
-├── package.json
-├── .env.example
-│
-├── lib/
-│   └── prisma.js                 # Prisma client singleton
-│
-├── prisma/
-│   ├── schema.prisma             # DB models & relationships
-│   └── seed.js                   # Seed 3 users + wallets + orders
-│
-├── controllers/
-│   ├── userController.js         # Register, login, profile
-│   ├── walletController.js       # Balances, deposits
-│   ├── orderController.js        # Create, match, cancel orders
-│   ├── tradeController.js        # Trade history
-│   └── transferController.js     # P2P transfer, external withdrawal
-│
-└── routes/
-    ├── userRoutes.js
-    ├── walletRoutes.js
-    ├── orderRoutes.js
-    └── transferRoutes.js
-```
 
 ---
 
 ## ⚙️ Setup Instructions
 
-### 1. Clone and Install
+### 1. Clone และติดตั้ง Dependencies
 
 ```bash
-git clone <repo-url>
-cd crypto-exchange-backend
+git clone https://github.com/master59590/crypto-exchange-test.git
+cd crypto-exchange-test
 npm install
 ```
 
-### 2. Configure Environment
+### 2. ตั้งค่า Environment Variables
 
 ```bash
 cp .env.example .env
 ```
+*หมายเหตุ: .env ตั้งค่าให้ใช้ SQLite (`file:./dev.db`) อยู่แล้ว สามารถรันต่อได้ทันที*
 
-ไฟล์ `.env` ตั้งค่าเริ่มต้นเป็น SQLite ใช้ได้เลยโดยไม่ต้องแก้ไข:
-
-```env
-DATABASE_URL="file:./dev.db"
-JWT_SECRET="crypto_exchange_jwt_secret_2024"
-PORT=3000
-```
-
-### 3. Run Migrations
+### 3. เตรียม Database และข้อมูลทดสอบ (Setup SQLite)
 
 ```bash
+# สร้าง Table และ Schema
 npx prisma migrate dev --name init
+
+# ใส่ข้อมูลตัวอย่าง (3 Users, Wallets, และ Orders)
+npm run seed
 ```
 
-### 4. Seed Sample Data
-
-```bash
-node prisma/seed.js
-```
-
-ข้อมูลที่ถูก seed:
-- **3 users**: `alice@example.com`, `bob@example.com`, `charlie@example.com`
-- **Wallets** สำหรับทุก currency (BTC, ETH, XRP, DOGE, THB, USD) ให้ทุก user
-- **5 sample orders** (buy/sell orders สำหรับ BTC และ ETH)
-
-> **Password สำหรับทุก user:** `password123`
-
-### 5. Start Development Server
+### 4. รัน Server
 
 ```bash
 npm run dev
 ```
+Server จะรันที่ **http://localhost:3000**
 
-Server รันที่ **http://localhost:3000**
+---
 
-### 6. (Optional) Prisma Studio — ดูข้อมูลใน Database แบบ GUI
+## 🔍 วิธีการทดสอบ API
 
+### 🚀 วิธีที่ 1: ใช้ Postman (แนะนำ)
+ผมได้แนบไฟล์ **Postman Collection** ไว้ในโปรเจกต์เพื่อให้ทดสอบได้ทันที:
+1. เปิด Postman
+2. กด **Import** → เลือกไฟล์ `crypto-exchange.postman_collection.json`
+3. คุณจะเห็นโฟลเดอร์แยกตามฟีเจอร์ เช่น Users, Wallets, Orders, Transfers
+4. **Login** ด้วย `alice@example.com` / `password123` ระบบจะเซฟ JWT Token ให้ใช้ต่ออัตโนมัติ
+
+### 💾 วิธีที่ 2: ดูข้อมูลผ่าน Prisma Studio (GUI)
+หากต้องการดูข้อมูลในแต่ละตารางแบบตาราง Excel หรือแก้ไขข้อมูลสดๆ:
 ```bash
 npx prisma studio
 ```
-
-เปิด browser ที่ `http://localhost:5555`
-
----
-
-## 🌐 API Reference
-
-### Health Check
-
-```
-GET /
-```
+แล้วเปิด browser ที่ `http://localhost:5555`
 
 ---
 
-### 👤 Users
+## 🧩 จุดเด่นของระบบ (Key Logic)
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/users` | Register a new user |
-| `POST` | `/users/login` | Login and receive JWT |
-| `GET` | `/users` | List all users |
-| `GET` | `/users/:id` | Get user + wallets + recent orders |
-| `PUT` | `/users/:id` | Update user name |
-| `GET` | `/users/:userId/transactions` | Full transaction history |
+- **Atomic Order Matching**: เมื่อมี order ใหม่ ระบบจะใช้ `Prisma Transaction` เพื่อดึง order ฝั่งตรงข้ามมา match และทำการแลกเปลี่ยนเงิน/เหรียญในกระเป๋าของทั้งสองฝ่ายพร้อมกัน ป้องกันการเกิด Race Condition หรือเงินหาย
+- **Price-Time Priority**: ระบบ Matching เรียงลำดับตามดีที่สุด (ราคาถูกที่สุดสำหรับฝั่งซื้อ / แพงที่สุดสำหรับฝั่งขาย) และใครมาก่อนได้ก่อน
+- **Full Ledger Logging**: ทุกการเคลื่อนไหวของยอดเงินใน Wallet จะต้องถูกบันทึกในตาราง `Transaction` เสมอ เพื่อประวัติที่ถูกต้องและตรวจสอบความสมดุลของระบบได้
+- **Comprehensive Error Handling**: มีการเช็คยอดเงินคงเหลือ (Balance Validation) ทั้งฝั่ง Crypto และ Fiat ก่อนจะยอมให้ตั้ง Order หรือโอนเงิน
 
-**Register:**
-```json
-POST /users
-{
-  "name": "Alice Johnson",
-  "email": "alice@example.com",
-  "password": "password123"
-}
+---
+
+## 📦 Model Relationships (Summary)
+
 ```
-
-**Login:**
-```json
-POST /users/login
-{
-  "email": "alice@example.com",
-  "password": "password123"
-}
+User ──< Wallet              (1:N)
+User ──< Order               (1:N)
+Order >──< Order via Trade   (N:M - matching bridge)
+User ──< Transaction         (1:N)
+User ──< Transfer            (1:N - as sender/receiver)
+User ──< ExternalWithdrawal  (1:N)
 ```
 
 ---
 
-### 💰 Wallets
+## 🌐 API Endpoints หลัก
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/wallets/:userId` | All wallets for a user |
-| `GET` | `/wallets/:userId/:currency` | Single wallet balance |
-| `POST` | `/wallets/deposit` | Deposit funds |
-
-**Deposit:**
-```json
-POST /wallets/deposit
-{
-  "user_id": 1,
-  "currency": "BTC",
-  "amount": 0.5
-}
-```
-
----
-
-### 📋 Orders
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/orders` | Create order (auto-matched) |
-| `GET` | `/orders` | List orders (filterable) |
-| `GET` | `/orders/:id` | Single order + trades |
-| `DELETE` | `/orders/:id` | Cancel open order |
-| `GET` | `/orders/trades` | All trades |
-| `GET` | `/orders/trades/:id` | Single trade |
-
-**Create a Buy Order:**
-```json
-POST /orders
-{
-  "user_id": 1,
-  "type": "buy",
-  "crypto_currency": "BTC",
-  "fiat_currency": "THB",
-  "price": 2800000,
-  "amount": 0.1
-}
-```
-
-**Create a Sell Order:**
-```json
-POST /orders
-{
-  "user_id": 2,
-  "type": "sell",
-  "crypto_currency": "BTC",
-  "fiat_currency": "THB",
-  "price": 2800000,
-  "amount": 0.05
-}
-```
-
-**Filter Orders:**
-```
-GET /orders?status=open&type=buy&crypto_currency=BTC&user_id=1
-```
-
----
-
-### 🔄 Transfers & Withdrawals
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/transfers` | Transfer crypto to another user |
-| `GET` | `/transfers` | List transfers (`?user_id=1`) |
-| `POST` | `/transfers/withdraw` | Withdraw crypto to external address |
-| `GET` | `/transfers/withdrawals` | List withdrawals (`?user_id=1`) |
-
-**P2P Transfer (โอนในระบบ):**
-```json
-POST /transfers
-{
-  "from_user_id": 1,
-  "to_user_id": 2,
-  "currency": "BTC",
-  "amount": 0.01
-}
-```
-
-**External Withdrawal (โอนออกนอกระบบ):**
-```json
-POST /transfers/withdraw
-{
-  "user_id": 1,
-  "currency": "BTC",
-  "address": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
-  "amount": 0.005
-}
-```
-
----
-
-## 🔗 Supported Assets
-
-| Type | Values |
-|------|--------|
-| Crypto | `BTC`, `ETH`, `XRP`, `DOGE` |
-| Fiat | `THB`, `USD` |
-
----
-
-## 🧩 Key Features
-
-- **Auto Order Matching Engine** — เมื่อสร้าง order ใหม่ ระบบจะค้นหา order ฝั่งตรงข้ามที่ราคาตรงกันโดยใช้ price-time priority แล้วสร้าง Trade อัตโนมัติ
-- **Atomic Wallet Settlement** — Buyer ได้รับ crypto / Seller ได้รับ fiat ภายใน Prisma transaction เดียวกัน ป้องกัน race condition
-- **Full Transaction Ledger** — ทุก action (deposit, withdraw, transfer, trade) ถูกบันทึกใน `transactions` table
-- **Internal Transfer** — โอน crypto ระหว่าง user ในระบบ พร้อม balance check
-- **External Withdrawal** — จำลองการโอน crypto ออกไปยัง blockchain address ภายนอก
-
----
-
-## 📦 Model Relationships (Prisma)
-
-```
-User ──< Wallet              (one-to-many)
-User ──< Order               (one-to-many)
-Order >──< Order via Trade   (many-to-many: buy_order ↔ sell_order)
-User ──< Transaction         (one-to-many)
-User ──< Transfer            (one-to-many: as sender)
-User ──< Transfer            (one-to-many: as receiver)
-User ──< ExternalWithdrawal  (one-to-many)
-```
+- `POST /users` - สมัครสมาชิก (สร้าง Wallet เริ่มต้นให้อัตโนมัติทุกสกุล)
+- `POST /users/login` - เข้าสู่ระบบรับ JWT
+- `GET /wallets/:userId` - ดูยอดเงินทั้งหมด
+- `POST /orders` - ตั้งซื้อ/ขาย (ระบบจะพยายาม Match ทันทีหากมีคู่ที่เหมาะสม)
+- `POST /transfers` - โอนเหรียญระหว่าง User ในระบบ
+- `POST /transfers/withdraw` - ถอนเหรียญออกข้างนอก (External)
