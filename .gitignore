@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Environment variables (ห้ามขึ้น GitHub เด็ดขาด!)
+.env
+
+# SQLite database file (ข้อมูลจริง ไม่ควร push)
+prisma/dev.db
+prisma/dev.db-journal
+
+# Prisma generated (สร้างใหม่ได้จาก migrate)
+# prisma/migrations/ ← อันนี้ควร push เพื่อให้คนอื่น migrate ได้
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/

@@ -1,0 +1,461 @@
+{
+  "info": {
+    "name": "Crypto Exchange API",
+    "_postman_id": "crypto-exchange-backend-2024",
+    "description": "P2P Cryptocurrency Exchange Backend — Node.js + Express + Prisma + SQLite\n\nUsers: alice@example.com / bob@example.com / charlie@example.com\nPassword: password123",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "🏥 Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/",
+          "host": ["{{baseUrl}}"],
+          "path": [""]
+        },
+        "description": "Check if the API server is running"
+      }
+    },
+    {
+      "name": "👤 Users",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"john@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["users"]
+            },
+            "description": "Register a new user. Auto-creates wallets for BTC, ETH, XRP, DOGE, THB, USD."
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.token) {",
+                  "  pm.collectionVariables.set('token', json.token);",
+                  "  console.log('Token saved:', json.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "login"]
+            },
+            "description": "Login and receive JWT token. Token is auto-saved to {{token}} variable."
+          }
+        },
+        {
+          "name": "Get All Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["users"]
+            },
+            "description": "List all registered users (name, email, wallet count, order count)"
+          }
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "1"]
+            },
+            "description": "Get user profile with wallets and recent orders"
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alice Johnson Updated\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "1"]
+            },
+            "description": "Update user's display name"
+          }
+        },
+        {
+          "name": "Get Transaction History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/1/transactions",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "1", "transactions"]
+            },
+            "description": "Get full transaction history for a user (deposit, withdraw, transfer, trade)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "💰 Wallets",
+      "item": [
+        {
+          "name": "Get All Wallets (User 1 - Alice)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/wallets/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["wallets", "1"]
+            },
+            "description": "Get all currency wallets for a user"
+          }
+        },
+        {
+          "name": "Get Wallet by Currency",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/wallets/1/BTC",
+              "host": ["{{baseUrl}}"],
+              "path": ["wallets", "1", "BTC"]
+            },
+            "description": "Get a specific currency wallet for a user. Supported: BTC, ETH, XRP, DOGE, THB, USD"
+          }
+        },
+        {
+          "name": "Deposit Funds",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": 1,\n  \"currency\": \"THB\",\n  \"amount\": 100000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/wallets/deposit",
+              "host": ["{{baseUrl}}"],
+              "path": ["wallets", "deposit"]
+            },
+            "description": "Deposit funds into a user's wallet. Supported currencies: BTC, ETH, XRP, DOGE, THB, USD"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📋 Orders",
+      "item": [
+        {
+          "name": "Create Buy Order (BTC/THB)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": 1,\n  \"type\": \"buy\",\n  \"crypto_currency\": \"BTC\",\n  \"fiat_currency\": \"THB\",\n  \"price\": 2800000,\n  \"amount\": 0.01\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
+            },
+            "description": "Place a buy order. If a matching sell order exists at the same price, it will auto-match and create a Trade."
+          }
+        },
+        {
+          "name": "Create Sell Order (BTC/THB)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": 2,\n  \"type\": \"sell\",\n  \"crypto_currency\": \"BTC\",\n  \"fiat_currency\": \"THB\",\n  \"price\": 2800000,\n  \"amount\": 0.01\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
+            },
+            "description": "Place a sell order. If a matching buy order exists at the same price, it will auto-match and create a Trade."
+          }
+        },
+        {
+          "name": "Create Buy Order (ETH/USD)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": 3,\n  \"type\": \"buy\",\n  \"crypto_currency\": \"ETH\",\n  \"fiat_currency\": \"USD\",\n  \"price\": 3200,\n  \"amount\": 0.5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
+            },
+            "description": "Place a buy order for ETH with USD"
+          }
+        },
+        {
+          "name": "Get All Orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
+            },
+            "description": "List all orders"
+          }
+        },
+        {
+          "name": "Get Orders - Filter by Status (open)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders?status=open",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [{ "key": "status", "value": "open" }]
+            }
+          }
+        },
+        {
+          "name": "Get Orders - Filter by User",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders?user_id=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [{ "key": "user_id", "value": "1" }]
+            }
+          }
+        },
+        {
+          "name": "Get Orders - Filter by Crypto",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders?crypto_currency=BTC&type=buy",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [
+                { "key": "crypto_currency", "value": "BTC" },
+                { "key": "type", "value": "buy" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Order by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "1"]
+            },
+            "description": "Get single order with its associated trades"
+          }
+        },
+        {
+          "name": "Cancel Order",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "1"]
+            },
+            "description": "Cancel an open or partially filled order"
+          }
+        },
+        {
+          "name": "Get All Trades",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/trades",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "trades"]
+            },
+            "description": "List all executed trades"
+          }
+        },
+        {
+          "name": "Get Trade by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/trades/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "trades", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔄 Transfers & Withdrawals",
+      "item": [
+        {
+          "name": "Transfer Crypto (User to User)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from_user_id\": 1,\n  \"to_user_id\": 2,\n  \"currency\": \"BTC\",\n  \"amount\": 0.01\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["transfers"]
+            },
+            "description": "Transfer crypto between users. Debits sender, credits receiver atomically."
+          }
+        },
+        {
+          "name": "Transfer ETH",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from_user_id\": 2,\n  \"to_user_id\": 3,\n  \"currency\": \"ETH\",\n  \"amount\": 0.5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["transfers"]
+            }
+          }
+        },
+        {
+          "name": "Get All Transfers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["transfers"]
+            }
+          }
+        },
+        {
+          "name": "Get Transfers by User",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transfers?user_id=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["transfers"],
+              "query": [{ "key": "user_id", "value": "1" }]
+            },
+            "description": "Get all transfers where user is sender or receiver"
+          }
+        },
+        {
+          "name": "Withdraw to External Address",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": 1,\n  \"currency\": \"BTC\",\n  \"address\": \"1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa\",\n  \"amount\": 0.005\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/transfers/withdraw",
+              "host": ["{{baseUrl}}"],
+              "path": ["transfers", "withdraw"]
+            },
+            "description": "Withdraw crypto to an external blockchain address. Supported: BTC, ETH, XRP, DOGE"
+          }
+        },
+        {
+          "name": "Get All Withdrawals",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transfers/withdrawals",
+              "host": ["{{baseUrl}}"],
+              "path": ["transfers", "withdrawals"]
+            }
+          }
+        },
+        {
+          "name": "Get Withdrawals by User",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transfers/withdrawals?user_id=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["transfers", "withdrawals"],
+              "query": [{ "key": "user_id", "value": "1" }]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

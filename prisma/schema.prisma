@@ -1,0 +1,136 @@
+// This is your Prisma schema file
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// NOTE: SQLite does not support enums — we use String with validation in the app layer
+
+// ── User ─────────────────────────────────────────────────────────────────────
+model User {
+  id         Int      @id @default(autoincrement())
+  name       String
+  email      String   @unique
+  password   String
+  created_at DateTime @default(now())
+
+  wallets             Wallet[]
+  orders              Order[]
+  transactions        Transaction[]
+  transfersFrom       Transfer[]          @relation("TransferFrom")
+  transfersTo         Transfer[]          @relation("TransferTo")
+  externalWithdrawals ExternalWithdrawal[]
+
+  @@map("users")
+}
+
+// ── Wallet ───────────────────────────────────────────────────────────────────
+// currency: BTC | ETH | XRP | DOGE | THB | USD
+model Wallet {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  currency   String
+  balance    Float    @default(0)
+  created_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, currency])
+  @@map("wallets")
+}
+
+// ── Order ────────────────────────────────────────────────────────────────────
+// type:            buy | sell
+// crypto_currency: BTC | ETH | XRP | DOGE
+// fiat_currency:   THB | USD
+// status:          open | partially_filled | filled | cancelled
+model Order {
+  id              Int      @id @default(autoincrement())
+  user_id         Int
+  type            String   // buy | sell
+  crypto_currency String   // BTC | ETH | XRP | DOGE
+  fiat_currency   String   // THB | USD
+  price           Float
+  amount          Float
+  filled_amount   Float    @default(0)
+  status          String   @default("open")
+  created_at      DateTime @default(now())
+
+  user       User    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  buyTrades  Trade[] @relation("BuyOrder")
+  sellTrades Trade[] @relation("SellOrder")
+
+  @@map("orders")
+}
+
+// ── Trade ────────────────────────────────────────────────────────────────────
+model Trade {
+  id            Int      @id @default(autoincrement())
+  buy_order_id  Int
+  sell_order_id Int
+  amount        Float
+  price         Float
+  created_at    DateTime @default(now())
+
+  buyOrder  Order @relation("BuyOrder",  fields: [buy_order_id],  references: [id])
+  sellOrder Order @relation("SellOrder", fields: [sell_order_id], references: [id])
+
+  @@map("trades")
+}
+
+// ── Transaction ───────────────────────────────────────────────────────────────
+// type:   deposit | withdraw | transfer | trade
+// status: pending | completed | failed
+model Transaction {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  type       String   // deposit | withdraw | transfer | trade
+  currency   String
+  amount     Float
+  status     String   @default("pending")
+  ref_id     Int?
+  created_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("transactions")
+}
+
+// ── Transfer ──────────────────────────────────────────────────────────────────
+// status: pending | completed | failed
+model Transfer {
+  id           Int      @id @default(autoincrement())
+  from_user_id Int
+  to_user_id   Int
+  currency     String
+  amount       Float
+  status       String   @default("pending")
+  created_at   DateTime @default(now())
+
+  fromUser User @relation("TransferFrom", fields: [from_user_id], references: [id])
+  toUser   User @relation("TransferTo",   fields: [to_user_id],   references: [id])
+
+  @@map("transfers")
+}
+
+// ── ExternalWithdrawal ────────────────────────────────────────────────────────
+// status: pending | processing | completed | failed
+model ExternalWithdrawal {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  currency   String
+  address    String
+  amount     Float
+  status     String   @default("pending")
+  created_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("external_withdrawals")
+}
